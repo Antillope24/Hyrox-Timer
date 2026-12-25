@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hyrox Timer</title>
-<meta name="claude:search" content="Intervall Timer für Hyrox Training im Stil eines Gym Timers. Enthält fertige 60 Minuten Einheiten mit Lauf Fokus, EMOM Blöcke und einen Editor für eigene Intervalle mit Übungen, Runden und Pausen. Große Ziffern auf farbigem Hintergrund je Phase, Signaltöne und Sprachansage. Auch bekannt als Workout Timer, HIIT Timer, Tabata oder EMOM Uhr.">
+<meta name="claude:search" content="Intervall Timer für Hyrox Training im Stil eines Gym Timers. Enthält fertige 60 Minuten Einheiten für Stabi und Kraft an der Kraftstation sowie mit Lauf Fokus, EMOM Blöcke und einen Editor für eigene Intervalle mit Übungen, Runden und Pausen. Große Ziffern auf farbigem Hintergrund je Phase, Signaltöne und Sprachansage. Auch bekannt als Workout Timer, HIIT Timer, Tabata oder EMOM Uhr.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{ /* Ein dunkles Gym Display. Phase bestimmt die Flächenfarbe, Ziffern dominieren. */
@@ -51,7 +51,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
 </style>
 <main id="home" class="view">
   <h1>Hyrox Timer</h1>
-  <p class="sub">60 Minuten Einheiten mit Lauf Fokus, EMOM und eigene Intervalle.</p>
+  <p class="sub">60 Minuten Einheiten für Stabi, Stationen und Lauf, dazu EMOM und eigene Intervalle.</p>
   <div class="settings">
     <label for="pace">Ziel Pace <input id="pace" inputmode="text" autocomplete="off" aria-label="Ziel Pace pro Kilometer"> /km</label>
     <button id="tSound" class="chip" aria-pressed="true">Ton</button>
@@ -151,7 +151,19 @@ const parseDur=v=>{const p=String(v).trim().split(/[:.,]/).map(x=>parseInt(x,10)
 const WU=(a,b)=>({title:'Warm up',type:'int',rounds:1,steps:[{n:'Locker einlaufen',d:a,k:'easy'},{n:b,d:180,k:'easy'}]});
 const CD={title:'Cool down',type:'int',rounds:1,steps:[{n:'Auslaufen und gehen',d:240,k:'easy'}]};
 
+const WUS={title:'Warm up',type:'int',rounds:1,steps:[{n:'Hampelmann und Kniehebelauf am Platz',d:180,k:'easy'},{n:'Aktivierung: Glute Bridges, Bird Dog, Beinpendel',d:180,k:'easy'}]};
+const CDS={title:'Cool down',type:'int',rounds:1,steps:[{n:'Dehnen: Hüftbeuger, Waden, Gesäß',d:240,k:'easy'}]};
 const PRESETS=[
+ {id:'p-stabi',g:1,name:'Lauf Stabi',note:'Rumpf, Hüfte und einbeinige Arbeit am Kabelzug. Macht den Laufschritt stabiler, auch wenn du gerade nicht laufen kannst.',blocks:[
+  WUS,
+  {title:'Rumpf am Kabelzug',type:'int',rounds:4,steps:[{n:'Pallof Press links',d:45,k:'work'},{n:'Pallof Press rechts',d:45,k:'work'},{n:'Holzhacker am Kabel links',d:45,k:'work'},{n:'Holzhacker am Kabel rechts',d:45,k:'work'},{n:'Pause',d:60,k:'rest'}]},
+  {title:'Einbeinig',type:'int',rounds:4,steps:[{n:'Einbeiniges Kreuzheben links',d:45,k:'work'},{n:'Einbeiniges Kreuzheben rechts',d:45,k:'work'},{n:'Kniehub am Kabelzug links',d:45,k:'work'},{n:'Kniehub am Kabelzug rechts',d:45,k:'work'},{n:'Pause',d:60,k:'rest'}]},
+  {title:'EMOM Halten',type:'emom',every:60,count:12,names:'Seitstütz links 40 s, Seitstütz rechts 40 s, Dead Bug 40 s, Wadenheben einbeinig 12 pro Seite'},
+  {title:'Hüfte und Rumpf',type:'int',rounds:3,steps:[{n:'Pull Through am Kabel',d:60,k:'work'},{n:'Plank mit Schultertippen',d:45,k:'work'},{n:'Pause',d:15,k:'rest'}]},CDS]},
+ {id:'p-kraft',g:1,name:'Hyrox Stationen ohne Laufen',note:'Die Rennstationen an der Kraftstation nachgebaut: Skizug am Kabel, Brustpresse für Sled Push, Rudern für Sled Pull. Der Lauf wird durch Kniehebelauf am Platz ersetzt.',blocks:[
+  WUS,
+  {title:'Stationen',type:'int',rounds:6,steps:[{n:'Skizug am Kabel, Arme gestreckt',d:60,k:'work'},{n:'Brustpresse',d:60,k:'work'},{n:'Rudern am Kabel',d:60,k:'work'},{n:'Ausfallschritte im Wechsel',d:60,k:'work'},{n:'Burpees',d:60,k:'work'},{n:'Kniehebelauf am Platz, Mountain Climbers',d:60,k:'work'},{n:'Pause',d:60,k:'rest'}]},
+  {title:'EMOM Finisher',type:'emom',every:60,count:8,names:'15 Kniebeugen mit Sprung, 10 Burpees'},CDS]},
  {id:'p-lauf',name:'Lauf plus Station',note:'Renntempo laufen, dann sofort an die Station. Trainiert das Laufen mit schweren Beinen, genau das, was im Rennen Zeit kostet.',blocks:[
   WU(300,'Mobility: Beinpendel, Ausfallschritte, Skippings'),
   {title:'Lauf plus Station',type:'int',rounds:6,steps:[{n:'Lauf im Renntempo',d:240,k:'run'},{n:'Wall Balls, Burpee Broad Jumps, Sandbag Lunges, Farmers Carry, SkiErg oder Rudern, Wall Balls',d:120,k:'work'},{n:'Locker gehen',d:60,k:'rest'}]},
@@ -190,13 +202,13 @@ function card(w,custom){const segs=expand(w);
   ${w.note?`<p>${esc(w.note)}</p>`:''}
   <div class="row"><button class="primary" data-act="start" data-id="${w.id}">Start</button><button data-act="edit" data-id="${w.id}">${custom?'Bearbeiten':'Anpassen'}</button>${custom?`<button class="ghost" data-act="del" data-id="${w.id}">Löschen</button>`:''}</div></article>`}
 function renderHome(){
-  $('presets').innerHTML=PRESETS.map(w=>card(w)).join('');
+  $('presets').innerHTML='<h2 class="sec" style="margin-top:0">Ohne Laufen</h2>'+PRESETS.filter(w=>w.g).map(w=>card(w)).join('')+'<h2 class="sec">Mit Laufen</h2>'+PRESETS.filter(w=>!w.g).map(w=>card(w)).join('');
   $('customs').innerHTML=S.custom.length?S.custom.map(w=>card(w,1)).join(''):'<p class="hint">Noch keine eigenen Timer. Lege unten einen an oder passe eine Einheit an.</p>';
   $('pace').value=fmt(S.pace);$('tSound').setAttribute('aria-pressed',S.sound);$('tVoice').setAttribute('aria-pressed',S.voice);
 }
 $('home').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const w=find(b.dataset.id);if(!w)return;
   if(b.dataset.act==='start')start(w);
-  if(b.dataset.act==='edit'){const c=JSON.parse(JSON.stringify(w));if(c.id.startsWith('p-')){c.id='c'+Date.now();c.name+=' angepasst';delete c.note}openEdit(c)}
+  if(b.dataset.act==='edit'){const c=JSON.parse(JSON.stringify(w));if(c.id.startsWith('p-')){c.id='c'+Date.now();c.name+=' angepasst';delete c.note;delete c.g}openEdit(c)}
   if(b.dataset.act==='del'){if(b.dataset.sure){S.custom=S.custom.filter(x=>x.id!==w.id);save();renderHome()}else{b.dataset.sure=1;b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Löschen'}},3000)}}
 });
 $('pace').addEventListener('change',e=>{const v=parseDur(e.target.value);if(v>=150&&v<=600)S.pace=v;save();e.target.value=fmt(S.pace)});
