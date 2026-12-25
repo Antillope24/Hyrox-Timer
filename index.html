@@ -47,6 +47,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
 .ghost{background:transparent}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:0 0 12px}
 .legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px}
+.ver{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.ver button{min-height:38px;font-size:14px}
 .sec{font-size:20px;text-transform:uppercase;color:var(--mute);margin:26px 0 10px}
 </style>
 <main id="home" class="view">
@@ -66,6 +68,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
     <button id="newInt" style="flex:1">+ Intervall Timer</button>
     <button id="newEmom" style="flex:1">+ EMOM</button>
   </div>
+  <footer class="ver"><span id="vText"></span><button id="vBtn" class="ghost">Jetzt aktualisieren</button><span id="vMsg"></span></footer>
 </main>
 
 <style>
@@ -385,6 +388,17 @@ $('bSkip').onclick=()=>{audio();if(R.i>=R.segs.length-1)finish();else go(R.i+1)}
 $('bPrev').onclick=()=>{audio();const s=R.segs[R.i];go(s.d*1000-R.left>3000||R.i===0?R.i:R.i-1)};
 $('bEnd').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.dataset.sure;b.textContent='Training beenden';stop();R=null;show('home')}else{b.dataset.sure=1;b.textContent='Nochmal tippen zum Beenden';setTimeout(()=>{delete b.dataset.sure;b.textContent='Training beenden'},3000)}};
 $('dHome').onclick=()=>show('home');
+
+/* Version und Aktualisierung */
+const APP_VERSION='1.4.0',APP_DATE='25.12.2026';
+$('vText').textContent='Version '+APP_VERSION+', Stand '+APP_DATE;
+async function latest(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return (await r.json()).version||null}catch(e){return null}}
+function verMsg(v){const neu=v&&v!==APP_VERSION;$('vMsg').textContent=neu?'Neue Version '+v+' verfügbar':v?'Du hast die neueste Version.':'';$('vBtn').classList.toggle('primary',!!neu);$('vBtn').classList.toggle('ghost',!neu);return neu}
+latest().then(verMsg);
+$('vBtn').onclick=async()=>{$('vMsg').textContent='Prüfe ...';const v=await latest();
+  if(v===null){$('vMsg').textContent='Prüfung nicht möglich. Bist du online?';return}
+  if(!verMsg(v))return;
+  $('vMsg').textContent='Lade Version '+v+' ...';try{await fetch(location.pathname,{cache:'reload'})}catch(e){}location.reload()};
 
 /* Zustand über Neuladen retten */
 window.claude?.hot?.snapshot?.(()=>({draft,run:R&&{w:R.w,i:R.i,left:R.left}}));
