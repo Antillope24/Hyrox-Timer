@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyrox Timer</title>
+<meta name="claude:search" content="Intervall Timer für Hyrox Training im Stil eines Gym Timers. Enthält fertige 60 Minuten Einheiten mit Lauf Fokus, EMOM Blöcke und einen Editor für eigene Intervalle mit Übungen, Runden und Pausen. Große Ziffern auf farbigem Hintergrund je Phase, Signaltöne und Sprachansage. Auch bekannt als Workout Timer, HIIT Timer, Tabata oder EMOM Uhr.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{ /* Ein dunkles Gym Display. Phase bestimmt die Flächenfarbe, Ziffern dominieren. */
+  --ink:#0e1620; --panel:#17222f; --line:#2a3a4b; --text:#eef3f7; --mute:#8fa2b3;
+  --run:#ff7a2f; --work:#f5c518; --rest:#45bfd1; --easy:#9db0c2;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box} html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--text);font:400 16px/1.45 var(--body);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:46px;padding:0 16px;font-weight:600;background:var(--panel);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+.view{height:100%;overflow-y:auto;padding:20px 16px 32px;max-width:640px;margin:0 auto}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home h1{font-size:40px;line-height:1;text-transform:uppercase}
+#home .sub{color:var(--mute);margin:6px 0 18px}
+.settings{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}
+.settings label{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:46px}
+.settings input{width:62px;background:transparent;border:0;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums;text-align:center}
+.chip[aria-pressed="true"]{background:var(--work);color:var(--ink);border-color:var(--work)}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.card h3{font-size:24px;line-height:1.1}
+.card .dur{font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums;color:var(--work);white-space:nowrap}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.stripe{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:1px;background:var(--ink)}
+.stripe i{min-width:1px}
+.k-run{background:var(--run)}.k-work{background:var(--work)}.k-rest{background:var(--rest)}.k-easy{background:var(--easy)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.primary{background:var(--work);color:var(--ink);border-color:var(--work);flex:1}
+.ghost{background:transparent}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:0 0 12px}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px}
+.sec{font-size:20px;text-transform:uppercase;color:var(--mute);margin:26px 0 10px}
+</style>
+<main id="home" class="view">
+  <h1>Hyrox Timer</h1>
+  <p class="sub">60 Minuten Einheiten mit Lauf Fokus, EMOM und eigene Intervalle.</p>
+  <div class="settings">
+    <label for="pace">Ziel Pace <input id="pace" inputmode="text" autocomplete="off" aria-label="Ziel Pace pro Kilometer"> /km</label>
+    <button id="tSound" class="chip" aria-pressed="true">Ton</button>
+    <button id="tVoice" class="chip" aria-pressed="true">Ansage</button>
+  </div>
+  <div class="legend"><span><i class="k-run"></i>Lauf</span><span><i class="k-work"></i>Station</span><span><i class="k-rest"></i>Pause</span><span><i class="k-easy"></i>Locker</span></div>
+  <div id="presets" class="list"></div>
+  <h2 class="sec">Eigene Timer</h2>
+  <div id="customs" class="list"></div>
+  <div class="row" style="margin-top:12px">
+    <button id="newInt" style="flex:1">+ Intervall Timer</button>
+    <button id="newEmom" style="flex:1">+ EMOM</button>
+  </div>
+</main>
+
+<style>
+#edit h2{font-size:30px;text-transform:uppercase;margin-bottom:14px}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1;min-width:0}
+.f input,.f select,.f textarea,.step input,.step select{background:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;color:var(--text);font-size:16px;width:100%;min-width:0}
+.f textarea{padding:10px;min-height:72px;resize:vertical}
+.blk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:1fr 64px 92px 40px;gap:6px}
+.step input.d{text-align:center;font-variant-numeric:tabular-nums;padding:0 4px}
+.step select{padding:0 4px}
+.x{min-height:44px;padding:0;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+#eTotal{font-family:var(--display);font-size:26px;color:var(--work);font-variant-numeric:tabular-nums}
+.bar{position:sticky;bottom:-32px;background:var(--ink);padding:12px 0 20px;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+</style>
+<main id="edit" class="view" hidden>
+  <h2>Timer einstellen</h2>
+  <div class="list">
+    <label class="f" for="eName">Name<input id="eName" autocomplete="off"></label>
+    <div id="eBlocks" class="list"></div>
+    <div class="row"><button id="addInt" style="flex:1">+ Intervall Block</button><button id="addEmom" style="flex:1">+ EMOM Block</button></div>
+    <p class="hint">Mehrere Übungen mit Komma trennen, dann wechselt die Übung pro Runde. Dauer als m:ss.</p>
+  </div>
+  <div class="bar">
+    <div>Gesamt <span id="eTotal">0:00</span></div>
+    <div class="row"><button id="eCancel" class="ghost">Abbrechen</button><button id="eSave">Speichern</button><button id="eGo" class="primary">Speichern und starten</button></div>
+  </div>
+</main>
+
+<style>
+#run{max-width:none;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--easy);color:var(--ink);transition:background .25s}
+#run[data-k="run"]{background:var(--run)}#run[data-k="work"]{background:var(--work)}#run[data-k="rest"]{background:var(--rest)}
+#run.paused{filter:saturate(.45)}
+.rTop{display:flex;justify-content:space-between;gap:12px;padding:16px 16px 0;font-weight:600;font-size:17px}
+.rMid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 16px;min-height:0}
+#rKind{font-family:var(--display);font-size:22px;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
+#rName{font-size:clamp(34px,9vw,64px);line-height:1.02;text-transform:uppercase;overflow-wrap:anywhere}
+#rHint{font-weight:500;min-height:1.45em;opacity:.8}
+#rTime{font-family:var(--display);font-weight:700;font-size:clamp(120px,40vw,300px);line-height:.86;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin:8px 0 0 -4px}
+#rNext{font-weight:600;font-size:18px;padding:0 16px 12px}
+.rBot{background:var(--ink);color:var(--text);padding:12px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--text);width:0}
+.rInfo{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.ctl button{min-height:58px;font-size:18px}
+#bEnd{min-height:40px;background:transparent;border:0;color:var(--mute);font-weight:500}
+</style>
+<main id="run" class="view" hidden data-k="easy">
+  <div class="rTop"><span id="rBlock"></span><span id="rRound"></span></div>
+  <div class="rMid">
+    <div id="rKind"></div>
+    <h2 id="rName"></h2>
+    <div id="rHint"></div>
+    <div id="rTime" aria-live="off">0:00</div>
+  </div>
+  <div id="rNext"></div>
+  <div class="rBot">
+    <div class="prog"><i id="rBar"></i></div>
+    <div class="rInfo"><span id="rStep"></span><span id="rTotal"></span></div>
+    <div class="ctl"><button id="bPrev">Zurück</button><button id="bPause" class="primary">Pause</button><button id="bSkip">Weiter</button></div>
+    <button id="bEnd">Training beenden</button>
+  </div>
+</main>
+
+<style>
+#done{display:flex;flex-direction:column;justify-content:center;gap:14px}
+#done h2{font-size:64px;line-height:.95;text-transform:uppercase;color:var(--work)}
+#done p{margin:0;color:var(--mute);font-size:18px}
+</style>
+<main id="done" class="view" hidden>
+  <h2>Geschafft</h2>
+  <p id="dText"></p>
+  <button id="dHome" class="primary" style="flex:none">Zur Übersicht</button>
+</main>
+
+<script>
+const K={run:'Lauf',work:'Station',rest:'Pause',easy:'Locker'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const split=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const parseDur=v=>{const p=String(v).trim().split(/[:.,]/).map(x=>parseInt(x,10)||0);return p.length>1?p[0]*60+p[1]:p[0]};
+const WU=(a,b)=>({title:'Warm up',type:'int',rounds:1,steps:[{n:'Locker einlaufen',d:a,k:'easy'},{n:b,d:180,k:'easy'}]});
+const CD={title:'Cool down',type:'int',rounds:1,steps:[{n:'Auslaufen und gehen',d:240,k:'easy'}]};
+
+const PRESETS=[
+ {id:'p-lauf',name:'Lauf plus Station',note:'Renntempo laufen, dann sofort an die Station. Trainiert das Laufen mit schweren Beinen, genau das, was im Rennen Zeit kostet.',blocks:[
+  WU(300,'Mobility: Beinpendel, Ausfallschritte, Skippings'),
+  {title:'Lauf plus Station',type:'int',rounds:6,steps:[{n:'Lauf im Renntempo',d:240,k:'run'},{n:'Wall Balls, Burpee Broad Jumps, Sandbag Lunges, Farmers Carry, SkiErg oder Rudern, Wall Balls',d:120,k:'work'},{n:'Locker gehen',d:60,k:'rest'}]},
+  {title:'EMOM Finisher',type:'emom',every:60,count:6,names:'10 Burpees, 15 Wall Balls'},CD]},
+ {id:'p-tempo',name:'Lauf Tempo 6 x 4',note:'Reine Laufeinheit. Sechs schnelle Abschnitte etwas über Renntempo mit Trabpause, danach Laufkraft im EMOM.',blocks:[
+  WU(420,'Lauf ABC: Anfersen, Kniehebelauf, Steigerungen'),
+  {title:'Tempo Intervalle',type:'int',rounds:6,steps:[{n:'Schnell laufen',d:240,k:'run'},{n:'Trabpause',d:120,k:'rest'}]},
+  {title:'EMOM Laufkraft',type:'emom',every:60,count:10,names:'16 Walking Lunges, 12 Kettlebell Swings'},CD]},
+ {id:'p-emom',name:'Hyrox EMOM 40',note:'Jede Minute startet eine neue Aufgabe. Wer schneller fertig ist, hat mehr Pause. Kurze Läufe mit sauberem Tempo.',blocks:[
+  WU(300,'Mobility und 2 Steigerungen'),
+  {title:'EMOM 40',type:'emom',every:60,count:40,names:'200 m Lauf, 15 Wall Balls, 200 m Lauf, 8 Burpee Broad Jumps'},
+  {title:'Dauerlauf',type:'int',rounds:1,steps:[{n:'Lockerer Lauf',d:480,k:'run'}]},CD]},
+ {id:'p-sim',name:'Renn Simulation',note:'Alle acht Stationen in Rennreihenfolge, ohne Pause. Laufabschnitte verkürzt, damit es in eine Stunde passt.',blocks:[
+  WU(300,'Mobility und 2 Steigerungen'),
+  {title:'Simulation',type:'int',rounds:8,steps:[{n:'Lauf im Renntempo',d:210,k:'run'},{n:'SkiErg, Sled Push, Sled Pull, Burpee Broad Jumps, Rudern, Farmers Carry, Sandbag Lunges, Wall Balls',d:150,k:'work'}]},CD]}
+];
+
+let S={custom:[],pace:300,sound:true,voice:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem('hyroxtimer.v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('hyroxtimer.v1',JSON.stringify(S))}catch(e){}};
+
+function expand(w){const out=[];(w.blocks||[]).forEach(b=>{
+  if(b.type==='emom'){const ns=split(b.names),c=Math.max(1,+b.count||1);
+    for(let i=0;i<c;i++){const n=ns[i%ns.length]||'Arbeit';out.push({n,d:Math.max(5,+b.every||60),k:/lauf|trab|run/i.test(n)?'run':'work',t:b.title||'EMOM',r:i+1,R:c,emom:1})}}
+  else{const R=Math.max(1,+b.rounds||1);for(let r=0;r<R;r++)(b.steps||[]).forEach(s=>{const ns=split(s.n);out.push({n:ns[r%ns.length]||K[s.k],d:Math.max(1,+s.d||10),k:s.k,t:b.title||'',r:r+1,R})})}
+ });return out}
+const total=w=>expand(w).reduce((a,s)=>a+s.d,0);
+const find=id=>[...PRESETS,...S.custom].find(w=>w.id===id);
+const views=['home','edit','run','done'];
+function show(v){views.forEach(x=>$(x).hidden=x!==v);if(v==='home')renderHome()}
+
+/* Übersicht */
+function card(w,custom){const segs=expand(w);
+  return `<article class="card"><div class="top"><h3>${esc(w.name)}</h3><span class="dur">${fmt(total(w))}</span></div>
+  <div class="stripe">${segs.map(s=>`<i class="k-${s.k}" style="flex:${s.d}"></i>`).join('')}</div>
+  ${w.note?`<p>${esc(w.note)}</p>`:''}
+  <div class="row"><button class="primary" data-act="start" data-id="${w.id}">Start</button><button data-act="edit" data-id="${w.id}">${custom?'Bearbeiten':'Anpassen'}</button>${custom?`<button class="ghost" data-act="del" data-id="${w.id}">Löschen</button>`:''}</div></article>`}
+function renderHome(){
+  $('presets').innerHTML=PRESETS.map(w=>card(w)).join('');
+  $('customs').innerHTML=S.custom.length?S.custom.map(w=>card(w,1)).join(''):'<p class="hint">Noch keine eigenen Timer. Lege unten einen an oder passe eine Einheit an.</p>';
+  $('pace').value=fmt(S.pace);$('tSound').setAttribute('aria-pressed',S.sound);$('tVoice').setAttribute('aria-pressed',S.voice);
+}
+$('home').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const w=find(b.dataset.id);if(!w)return;
+  if(b.dataset.act==='start')start(w);
+  if(b.dataset.act==='edit'){const c=JSON.parse(JSON.stringify(w));if(c.id.startsWith('p-')){c.id='c'+Date.now();c.name+=' angepasst';delete c.note}openEdit(c)}
+  if(b.dataset.act==='del'){if(b.dataset.sure){S.custom=S.custom.filter(x=>x.id!==w.id);save();renderHome()}else{b.dataset.sure=1;b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Löschen'}},3000)}}
+});
+$('pace').addEventListener('change',e=>{const v=parseDur(e.target.value);if(v>=150&&v<=600)S.pace=v;save();e.target.value=fmt(S.pace)});
+$('tSound').onclick=()=>{S.sound=!S.sound;save();renderHome()};
+$('tVoice').onclick=()=>{S.voice=!S.voice;save();renderHome()};
+const tplInt=()=>({title:'Intervalle',type:'int',rounds:8,steps:[{n:'Arbeit',d:60,k:'work'},{n:'Pause',d:30,k:'rest'}]});
+const tplEmom=()=>({title:'EMOM',type:'emom',every:60,count:12,names:'10 Burpees, 15 Wall Balls, 200 m Lauf'});
+$('newInt').onclick=()=>openEdit({id:'c'+Date.now(),name:'Mein Intervall',blocks:[tplInt()]});
+$('newEmom').onclick=()=>openEdit({id:'c'+Date.now(),name:'Mein EMOM',blocks:[tplEmom()]});
+
+/* Editor */
+let draft=null;
+function openEdit(w){draft=w;renderEdit();show('edit');$('edit').scrollTop=0}
+function renderEdit(){
+  $('eName').value=draft.name;
+  $('eBlocks').innerHTML=draft.blocks.map((b,i)=>`<section class="blk">
+   <div class="row"><label class="f" for="b${i}t">Block<input id="b${i}t" data-b="${i}" data-f="title" value="${esc(b.title)}"></label>
+   <label class="f" style="flex:0 0 120px" for="b${i}y">Typ<select id="b${i}y" data-b="${i}" data-f="type"><option value="int"${b.type!=='emom'?' selected':''}>Intervall</option><option value="emom"${b.type==='emom'?' selected':''}>EMOM</option></select></label></div>
+   ${b.type==='emom'?`<div class="row"><label class="f" for="b${i}e">Alle (m:ss)<input id="b${i}e" data-b="${i}" data-f="every" value="${fmt(b.every)}"></label><label class="f" for="b${i}c">Anzahl Intervalle<input id="b${i}c" type="number" min="1" inputmode="numeric" data-b="${i}" data-f="count" value="${b.count}"></label></div>
+   <label class="f" for="b${i}n">Übungen im Wechsel<textarea id="b${i}n" data-b="${i}" data-f="names">${esc(b.names)}</textarea></label>`
+   :`<label class="f" style="max-width:120px" for="b${i}r">Runden<input id="b${i}r" type="number" min="1" inputmode="numeric" data-b="${i}" data-f="rounds" value="${b.rounds}"></label>
+   ${b.steps.map((s,j)=>`<div class="step"><input id="b${i}s${j}n" aria-label="Übung" placeholder="Übung" data-b="${i}" data-s="${j}" data-f="n" value="${esc(s.n)}"><input id="b${i}s${j}d" class="d" aria-label="Dauer" data-b="${i}" data-s="${j}" data-f="d" value="${fmt(s.d)}"><select id="b${i}s${j}k" aria-label="Art" data-b="${i}" data-s="${j}" data-f="k">${Object.keys(K).map(k=>`<option value="${k}"${s.k===k?' selected':''}>${K[k]}</option>`).join('')}</select><button class="x" aria-label="Schritt löschen" data-b="${i}" data-rm="${j}">✕</button></div>`).join('')}
+   <button data-b="${i}" data-add="1">+ Schritt</button>`}
+   <button class="ghost x" data-b="${i}" data-rmb="1">Block löschen</button></section>`).join('');
+  $('eTotal').textContent=fmt(total(draft));
+}
+$('edit').addEventListener('input',e=>{const t=e.target;if(t.id==='eName'){draft.name=t.value;return}
+  const f=t.dataset.f;if(!f)return;const b=draft.blocks[+t.dataset.b];
+  if(f==='type'){const old=b.title;Object.keys(b).forEach(k=>delete b[k]);Object.assign(b,t.value==='emom'?tplEmom():tplInt());if(old&&old!=='EMOM'&&old!=='Intervalle')b.title=old;renderEdit();return}
+  if(t.dataset.s!==undefined){const s=b.steps[+t.dataset.s];s[f]=f==='d'?parseDur(t.value):t.value}
+  else b[f]=f==='every'?parseDur(t.value):(f==='count'||f==='rounds')?(parseInt(t.value,10)||1):t.value;
+  $('eTotal').textContent=fmt(total(draft));
+});
+$('edit').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.dataset.b===undefined)return;const b=draft.blocks[+t.dataset.b];
+  if(t.dataset.add)b.steps.push({n:'',d:60,k:'work'});
+  else if(t.dataset.rm!==undefined)b.steps.splice(+t.dataset.rm,1);
+  else if(t.dataset.rmb)draft.blocks.splice(+t.dataset.b,1);
+  renderEdit();
+});
+$('addInt').onclick=()=>{draft.blocks.push(tplInt());renderEdit()};
+$('addEmom').onclick=()=>{draft.blocks.push(tplEmom());renderEdit()};
+function commit(){draft.name=draft.name.trim()||'Mein Timer';const i=S.custom.findIndex(w=>w.id===draft.id);if(i>=0)S.custom[i]=draft;else S.custom.push(draft);save();const w=draft;draft=null;return w}
+$('eCancel').onclick=()=>{draft=null;show('home')};
+$('eSave').onclick=()=>{if(total(draft)){commit();show('home')}};
+$('eGo').onclick=()=>{if(total(draft))start(commit())};
+
+/* Timer */
+let R=null,tk=null,ac=null,wl=null;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(f,ms){if(!S.sound||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+ms/1000)}catch(e){}}
+function say(t){if(!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function lock(){try{navigator.wakeLock?.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&!R.paused){lock();tick()}});
+function announce(){const s=R.segs[R.i];beep(s.k==='rest'||s.k==='easy'?520:990,600);try{navigator.vibrate?.(s.prep?80:[200,80,200])}catch(e){}
+  say(s.prep?'Bereit machen. Gleich '+(R.segs[1]?.n||''):s.n);R.lastSec=Math.ceil(R.left/1000)}
+function start(w,res){
+  const segs=[{n:'Bereit machen',d:10,k:'rest',t:'Start',r:1,R:1,prep:1},...expand(w)];
+  R={w,segs,i:0,left:10000,paused:false,endAt:0,lastSec:-1,sum:segs.reduce((a,s)=>a+s.d,0)};
+  if(res){R.i=Math.min(res.i|0,segs.length-1);R.left=+res.left||segs[R.i].d*1000;R.paused=true}
+  else{audio();R.endAt=Date.now()+R.left;announce();lock()}
+  show('run');paint();clearInterval(tk);tk=setInterval(tick,100);
+}
+function tick(){if(!R||R.paused)return;const now=Date.now();let moved=false;R.left=R.endAt-now;
+  while(R.left<=0){if(R.i>=R.segs.length-1)return finish();R.i++;R.endAt+=R.segs[R.i].d*1000;R.left=R.endAt-now;moved=true}
+  if(moved)announce();else{const s=Math.ceil(R.left/1000);if(s!==R.lastSec){R.lastSec=s;if(s<=3&&s>=1)beep(700,150)}}
+  paint();
+}
+function go(i){R.i=i;R.left=R.segs[i].d*1000;R.endAt=Date.now()+R.left;if(!R.paused)announce();paint()}
+function paint(){const s=R.segs[R.i],n=R.segs[R.i+1];
+  $('run').dataset.k=s.k;$('run').classList.toggle('paused',R.paused);
+  $('rBlock').textContent=s.t;$('rRound').textContent=s.R>1?(s.emom?'Intervall ':'Runde ')+s.r+' / '+s.R:'';
+  $('rKind').textContent=s.emom?'EMOM':K[s.k];$('rName').textContent=s.n;
+  $('rHint').textContent=s.k==='run'&&!/\d/.test(s.n)?'ca. '+Math.round(s.d/S.pace*100)*10+' m bei '+fmt(S.pace)+' pro km':'';
+  $('rTime').textContent=fmt(Math.ceil(R.left/1000));
+  $('rNext').textContent=n?'Danach: '+n.n+' ('+fmt(n.d)+')':'Letzter Abschnitt';
+  const rest=R.left/1000+R.segs.slice(R.i+1).reduce((a,x)=>a+x.d,0);
+  $('rBar').style.width=(100*(1-rest/R.sum)).toFixed(1)+'%';
+  $('rStep').textContent='Abschnitt '+(R.i+1)+' / '+R.segs.length;$('rTotal').textContent='Noch '+fmt(Math.ceil(rest))+' gesamt';
+  $('bPause').textContent=R.paused?'Fortsetzen':'Pause';
+}
+function stop(){clearInterval(tk);try{wl?.release()}catch(e){}wl=null;try{speechSynthesis.cancel()}catch(e){}}
+function finish(){const w=R.w;stop();R=null;[0,250,500].forEach(d=>setTimeout(()=>beep(990,200),d));say('Geschafft. Starke Einheit.');
+  $('dText').textContent=w.name+', '+fmt(total(w))+' Minuten. Jetzt trinken und kurz auslockern.';show('done')}
+$('bPause').onclick=()=>{audio();if(R.paused){R.endAt=Date.now()+R.left;R.paused=false;lock()}else R.paused=true;paint()};
+$('bSkip').onclick=()=>{audio();if(R.i>=R.segs.length-1)finish();else go(R.i+1)};
+$('bPrev').onclick=()=>{audio();const s=R.segs[R.i];go(s.d*1000-R.left>3000||R.i===0?R.i:R.i-1)};
+$('bEnd').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.dataset.sure;b.textContent='Training beenden';stop();R=null;show('home')}else{b.dataset.sure=1;b.textContent='Nochmal tippen zum Beenden';setTimeout(()=>{delete b.dataset.sure;b.textContent='Training beenden'},3000)}};
+$('dHome').onclick=()=>show('home');
+
+/* Zustand über Neuladen retten */
+window.claude?.hot?.snapshot?.(()=>({draft,run:R&&{w:R.w,i:R.i,left:R.left}}));
+function boot(d){renderHome();d=d||{};if(d.run?.w)start(d.run.w,d.run);else if(d.draft?.blocks)openEdit(d.draft)}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
