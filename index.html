@@ -57,6 +57,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
     <button id="tSound" class="chip" aria-pressed="true">Ton</button>
     <button id="tVoice" class="chip" aria-pressed="true">Ansage</button>
   </div>
+  <button id="openGen" class="primary" style="width:100%;margin-bottom:22px">Workout aus meinen Übungen zusammenstellen</button>
   <div class="legend"><span><i class="k-run"></i>Lauf</span><span><i class="k-work"></i>Station</span><span><i class="k-rest"></i>Pause</span><span><i class="k-easy"></i>Locker</span></div>
   <div id="presets" class="list"></div>
   <h2 class="sec">Eigene Timer</h2>
@@ -93,6 +94,24 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
     <div>Gesamt <span id="eTotal">0:00</span></div>
     <div class="row"><button id="eCancel" class="ghost">Abbrechen</button><button id="eSave">Speichern</button><button id="eGo" class="primary">Speichern und starten</button></div>
   </div>
+</main>
+
+<style>
+#gen h2{font-size:30px;text-transform:uppercase}
+#gen .sec{font-size:17px;margin:20px 0 8px}
+.chip.sm{min-height:38px;font-size:14px;padding:0 10px;font-weight:500}
+#gOut strong{color:var(--text)}
+</style>
+<main id="gen" class="view" hidden>
+  <h2>Workout zusammenstellen</h2>
+  <h3 class="sec">Fokus</h3><div id="gFocus" class="row"></div>
+  <h3 class="sec">Dauer</h3><div id="gMin" class="row"></div>
+  <h3 class="sec">Was hast du heute?</h3><div id="gEq" class="row"></div>
+  <h3 class="sec">Übungen heute <span id="gCount"></span></h3>
+  <p class="hint" style="margin-bottom:8px">Tippe eine Übung an, um sie heute auszuschließen.</p>
+  <div id="gEx" class="row"></div>
+  <div id="gOut" class="list" style="margin-top:18px"></div>
+  <div class="bar"><div class="row"><button id="gBack" class="ghost">Zurück</button><button id="gMake" class="primary">Workout erstellen</button></div></div>
 </main>
 
 <style>
@@ -181,7 +200,7 @@ const PRESETS=[
   {title:'Simulation',type:'int',rounds:8,steps:[{n:'Lauf im Renntempo',d:210,k:'run'},{n:'SkiErg, Sled Push, Sled Pull, Burpee Broad Jumps, Rudern, Farmers Carry, Sandbag Lunges, Wall Balls',d:150,k:'work'}]},CD]}
 ];
 
-let S={custom:[],pace:300,sound:true,voice:true};
+let S={custom:[],pace:300,sound:true,voice:true,gen:{eq:['kz','bp','ru','kh','sk'],off:[],focus:'stabi',min:60}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hyroxtimer.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('hyroxtimer.v1',JSON.stringify(S))}catch(e){}};
 
@@ -192,7 +211,69 @@ function expand(w){const out=[];(w.blocks||[]).forEach(b=>{
  });return out}
 const total=w=>expand(w).reduce((a,s)=>a+s.d,0);
 const find=id=>[...PRESETS,...S.custom].find(w=>w.id===id);
-const views=['home','edit','run','done'];
+/*GEN*/
+const EQ={kz:'Kabelzug',bp:'Brustpresse',ru:'Rudern Station',kh:'Kurzhanteln',sk:'Stabi Kissen',run:'Laufen',wb:'Wall Ball',kb:'Kettlebell',erg:'SkiErg oder Rudergerät',sl:'Schlitten'};
+const X=(n,c,q,o)=>({n,c,q,...o});
+const LIB=[
+ X('Burpees','full','',{e:'10 Burpees'}),X('Burpee Broad Jumps','full','',{e:'8 Burpee Broad Jumps'}),X('Bear Crawl','full',''),
+ X('Ausfallschritte im Wechsel','leg','',{e:'16 Ausfallschritte'}),X('Kniebeugen mit Sprung','leg','',{e:'15 Kniebeugen mit Sprung'}),
+ X('Mountain Climbers','cardio','',{e:'30 Mountain Climbers'}),X('Kniehebelauf am Platz','cardio',''),X('Hampelmann','cardio','',{e:'40 Hampelmänner'}),
+ X('Liegestütze','push','',{e:'12 Liegestütze'}),
+ X('Plank mit Schultertippen','core','',{e:'Plank mit Schultertippen 40 s'}),X('Dead Bug','core','',{e:'Dead Bug 40 s'}),X('Hollow Hold','core','',{e:'Hollow Hold 30 s'}),X('Seitstütz','core','',{s:1}),
+ X('Bird Dog','stabi','',{e:'Bird Dog 40 s'}),X('Glute Bridge einbeinig','stabi','',{s:1}),X('Einbeiniges Kreuzheben','stabi','',{s:1}),X('Wadenheben einbeinig','stabi','',{s:1}),
+ X('Pallof Press','core','kz',{s:1}),X('Holzhacker am Kabel','core','kz',{s:1}),X('Skizug am Kabel','full','kz',{e:'15 Skizüge am Kabel'}),X('Pull Through am Kabel','leg','kz',{e:'15 Pull Throughs'}),X('Kniehub am Kabelzug','stabi','kz',{s:1}),X('Face Pulls','pull','kz'),
+ X('Brustpresse','push','bp'),X('Rudern an der Station','pull','ru'),
+ X('Devil Press','full','kh',{e:'6 Devil Press'}),X('Thruster mit Kurzhanteln','full','kh',{e:'10 Thruster'}),X('Ausfallschritte mit Kurzhanteln','leg','kh'),X('Goblet Squat','leg','kh',{e:'12 Goblet Squats'}),
+ X('Kurzhantel Rudern vorgebeugt','pull','kh'),X('Schulterdrücken','push','kh'),X('Renegade Rows','core','kh'),X('Russian Twist mit Kurzhantel','core','kh',{e:'20 Russian Twists'}),X('Einbeiniges Kreuzheben mit Kurzhantel','stabi','kh',{s:1}),
+ X('Einbeinstand auf dem Kissen','stabi','sk',{s:1}),X('Kniebeuge auf dem Kissen','stabi','sk'),X('Ausfallschritt mit Fuß auf dem Kissen','stabi','sk',{s:1}),X('Plank mit Unterarmen auf dem Kissen','core','sk',{e:'Plank auf dem Kissen 40 s'}),
+ X('Lauf im Renntempo','cardio','run',{k:'run'}),X('Wall Balls','full','wb',{e:'15 Wall Balls'}),
+ X('Kettlebell Swings','full','kb',{e:'15 Kettlebell Swings'}),X('Farmers Carry','full','kb'),X('SkiErg oder Rudergerät','cardio','erg',{e:'150 m SkiErg oder Rudergerät'}),X('Sled Push','full','sl'),X('Sled Pull','pull','sl')
+];
+const FOC={stabi:'Stabi',hyrox:'Hyrox Kraft',mix:'Mix'};
+const ORD={stabi:[['stabi'],['core'],['stabi','leg'],['core'],['pull','push'],['stabi']],hyrox:[['full'],['push'],['pull'],['leg'],['cardio'],['core']],mix:[['full'],['stabi'],['core'],['leg'],['pull'],['push']]};
+const PRF={stabi:['core','stabi'],hyrox:['full','leg','cardio'],mix:['full','core','leg']};
+const byEq=()=>LIB.filter(x=>!x.q||S.gen.eq.includes(x.q));
+const avail=()=>byEq().filter(x=>!S.gen.off.includes(x.n));
+function generate(){const g=S.gen,av=avail();if(av.length<3)return null;
+  const used=new Set(),sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const pick=(cats,single)=>{const p=sh(av).filter(x=>!(single&&x.s)),ok=p.filter(x=>!used.has(x.n));
+    const c=ok.find(x=>cats.includes(x.c))||ok[0]||p.find(x=>cats.includes(x.c))||p[0]||{n:'Plank',c:'core'};used.add(c.n);return c};
+  const circuit=(title,rounds)=>{const steps=[];let slots=6,ci=0;
+    while(slots>0){const x=pick(ORD[g.focus][ci++%6],slots<2);
+      (x.s?[x.n+' links',x.n+' rechts']:[x.n]).forEach(n=>{steps.push({n,d:45,k:x.k||'work'},{n:'Wechsel',d:15,k:'rest'});slots--})}
+    Object.assign(steps[steps.length-1],{n:'Pause',d:75});return{title,type:'int',rounds,steps}};
+  const M=g.min-10,n=Math.floor((M-6)/7),E=M-7*n,hasRun=g.eq.includes('run');
+  const blocks=[hasRun?WU(180,'Mobility: Beinpendel, Ausfallschritte, Skippings'):JSON.parse(JSON.stringify(WUS))];
+  if(n<=2)blocks.push(circuit('Zirkel',n));else{const a=Math.ceil(n/2);blocks.push(circuit('Zirkel A',a),circuit('Zirkel B',n-a))}
+  const sc=x=>(PRF[g.focus].includes(x.c)?0:2)+(used.has(x.n)?1:0);
+  const em=sh(av).filter(x=>x.e).sort((a,b)=>sc(a)-sc(b)).slice(0,2).map(x=>x.e);
+  blocks.push({title:'EMOM Finisher',type:'emom',every:60,count:E,names:(em.length?em:['Plank 40 s']).join(', ')},JSON.parse(JSON.stringify(CDS)));
+  return{id:'c'+Date.now(),name:FOC[g.focus]+' '+g.min+' Minuten',blocks}}
+/*ENDGEN*/
+let genW=null;
+const chip=(g,v,label,on,sm)=>`<button class="chip${sm?' sm':''}" data-g="${g}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
+function renderGen(){const g=S.gen;
+  $('gFocus').innerHTML=Object.keys(FOC).map(k=>chip('focus',k,FOC[k],g.focus===k)).join('');
+  $('gMin').innerHTML=[30,45,60].map(m=>chip('min',m,m+' min',g.min===m)).join('');
+  $('gEq').innerHTML=Object.keys(EQ).map(k=>chip('eq',k,EQ[k],g.eq.includes(k))).join('');
+  $('gEx').innerHTML=byEq().map(x=>chip('ex',x.n,x.n,!g.off.includes(x.n),1)).join('');
+  $('gCount').textContent='('+avail().length+')';renderOut()}
+function renderOut(msg){const w=genW;if(!w){$('gOut').innerHTML=msg?`<p class="hint">${msg}</p>`:'';return}
+  $('gOut').innerHTML=`<article class="card"><div class="top"><h3>${esc(w.name)}</h3><span class="dur">${fmt(total(w))}</span></div>
+  <div class="stripe">${expand(w).map(s=>`<i class="k-${s.k}" style="flex:${s.d}"></i>`).join('')}</div>`+
+  w.blocks.map(b=>`<p><strong>${esc(b.title)}${b.type==='emom'?' · '+b.count+' Minuten':b.rounds>1?' · '+b.rounds+' Runden':''}</strong><br>${esc(b.type==='emom'?b.names:b.steps.filter(s=>s.k!=='rest').map(s=>s.n).join(', '))}</p>`).join('')+
+  `<div class="row"><button class="primary" id="gStart">Start</button><button id="gAgain">Neu würfeln</button><button id="gSave">Speichern</button></div></article>`}
+function make(){genW=generate();renderOut('Zu wenige Übungen ausgewählt. Aktiviere mindestens drei.');$('gOut').scrollIntoView({block:'start',behavior:'smooth'})}
+$('gen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=S.gen,v=b.dataset.v;
+  if(b.dataset.g){const tog=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
+    if(b.dataset.g==='focus')g.focus=v;if(b.dataset.g==='min')g.min=+v;if(b.dataset.g==='eq')g.eq=tog(g.eq,v);if(b.dataset.g==='ex')g.off=tog(g.off,v);
+    genW=null;save();renderGen();return}
+  if(b.id==='gMake'||b.id==='gAgain')make();
+  if(b.id==='gStart')start(genW);
+  if(b.id==='gSave'){S.custom.push(genW);save();b.textContent='Gespeichert';b.disabled=true}
+  if(b.id==='gBack')show('home');
+});
+const views=['home','edit','gen','run','done'];
 function show(v){views.forEach(x=>$(x).hidden=x!==v);if(v==='home')renderHome()}
 
 /* Übersicht */
@@ -216,6 +297,7 @@ $('tSound').onclick=()=>{S.sound=!S.sound;save();renderHome()};
 $('tVoice').onclick=()=>{S.voice=!S.voice;save();renderHome()};
 const tplInt=()=>({title:'Intervalle',type:'int',rounds:8,steps:[{n:'Arbeit',d:60,k:'work'},{n:'Pause',d:30,k:'rest'}]});
 const tplEmom=()=>({title:'EMOM',type:'emom',every:60,count:12,names:'10 Burpees, 15 Wall Balls, 200 m Lauf'});
+$('openGen').onclick=()=>{genW=null;renderGen();show('gen');$('gen').scrollTop=0};
 $('newInt').onclick=()=>openEdit({id:'c'+Date.now(),name:'Mein Intervall',blocks:[tplInt()]});
 $('newEmom').onclick=()=>openEdit({id:'c'+Date.now(),name:'Mein EMOM',blocks:[tplEmom()]});
 

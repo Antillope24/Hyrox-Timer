@@ -4,7 +4,8 @@ Intervall Timer für Hyrox Training in einer einzigen HTML Datei, ohne Build und
 
 ## Funktionen
 
-- Vier fertige 60 Minuten Einheiten: Lauf plus Station, Lauf Tempo 6 x 4, Hyrox EMOM 40, Renn Simulation
+- Generator: Geräte und Übungen für heute auswählen, Fokus (Stabi, Hyrox Kraft, Mix) und Dauer (30, 45, 60 Minuten) wählen, das Workout wird automatisch zusammengestellt
+- Sechs fertige 60 Minuten Einheiten, mit und ohne Laufen
 - Eigene Timer aus Intervall und EMOM Blöcken, Übungen wechseln automatisch pro Runde
 - Farbe je Phase (Lauf, Station, Pause, Locker), Countdown Töne, Sprachansage
 - Distanzangabe für Laufabschnitte passend zur Ziel Pace
