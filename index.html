@@ -106,6 +106,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
   <h2>Workout zusammenstellen</h2>
   <h3 class="sec">Fokus</h3><div id="gFocus" class="row"></div>
   <h3 class="sec">Dauer</h3><div id="gMin" class="row"></div>
+  <h3 class="sec">Modus</h3><div id="gMode" class="row"></div>
+  <p class="hint" style="margin-top:8px">40/20: je Übung 40 Sekunden Belastung, 20 Sekunden Pause. Assi Modus: 40 Sekunden am Stück ohne Pause, Pause erst nach dem Block.</p>
   <h3 class="sec">Was hast du heute?</h3><div id="gEq" class="row"></div>
   <h3 class="sec">Übungen heute <span id="gCount"></span></h3>
   <p class="hint" style="margin-bottom:8px">Tippe eine Übung an, um sie heute auszuschließen.</p>
@@ -167,11 +169,14 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const split=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const parseDur=v=>{const p=String(v).trim().split(/[:.,]/).map(x=>parseInt(x,10)||0);return p.length>1?p[0]*60+p[1]:p[0]};
-const WU=(a,b)=>({title:'Warm up',type:'int',rounds:1,steps:[{n:'Locker einlaufen',d:a,k:'easy'},{n:b,d:180,k:'easy'}]});
+const WU=(a,l)=>({title:'Warm up',type:'int',rounds:1,steps:[{n:'Locker einlaufen',d:a,k:'easy'},...l.flatMap(n=>[{n,d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])]});
+const MOB=['Beinpendel im Wechsel','Ausfallschritte mit Rotation','Skippings'];
 const CD={title:'Cool down',type:'int',rounds:1,steps:[{n:'Auslaufen und gehen',d:240,k:'easy'}]};
+const WL=['Hampelmann','Kniehebelauf am Platz','Anfersen am Platz','Glute Bridges','Bird Dog','Beinpendel im Wechsel','Ausfallschritte mit Rotation','Raupe'];
+const wus=assi=>({title:'Warm up',type:'int',rounds:1,steps:assi?[...WL.map(n=>({n,d:40,k:'easy'})),{n:'Pause',d:40,k:'rest'}]:[0,1,3,4,6,7].flatMap(i=>[{n:WL[i],d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])});
 
-const WUS={title:'Warm up',type:'int',rounds:1,steps:[{n:'Hampelmann und Kniehebelauf am Platz',d:180,k:'easy'},{n:'Aktivierung: Glute Bridges, Bird Dog, Beinpendel',d:180,k:'easy'}]};
-const CDS={title:'Cool down',type:'int',rounds:1,steps:[{n:'Dehnen: Hüftbeuger, Waden, Gesäß',d:240,k:'easy'}]};
+const WUS=wus(false);
+const CDS={title:'Cool down',type:'int',rounds:1,steps:['Hüftbeuger dehnen links','Hüftbeuger dehnen rechts','Wade dehnen links','Wade dehnen rechts','Gesäß dehnen links','Gesäß dehnen rechts'].map(n=>({n,d:40,k:'easy'}))};
 const PRESETS=[
  {id:'p-stabi',g:1,name:'Lauf Stabi',note:'Rumpf, Hüfte und einbeinige Arbeit am Kabelzug. Macht den Laufschritt stabiler, auch wenn du gerade nicht laufen kannst.',blocks:[
   WUS,
@@ -184,19 +189,19 @@ const PRESETS=[
   {title:'Stationen',type:'int',rounds:6,steps:[{n:'Skizug am Kabel, Arme gestreckt',d:60,k:'work'},{n:'Brustpresse',d:60,k:'work'},{n:'Rudern am Kabel',d:60,k:'work'},{n:'Ausfallschritte im Wechsel',d:60,k:'work'},{n:'Burpees',d:60,k:'work'},{n:'Kniehebelauf am Platz, Mountain Climbers',d:60,k:'work'},{n:'Pause',d:60,k:'rest'}]},
   {title:'EMOM Finisher',type:'emom',every:60,count:8,names:'15 Kniebeugen mit Sprung, 10 Burpees'},CDS]},
  {id:'p-lauf',name:'Lauf plus Station',note:'Renntempo laufen, dann sofort an die Station. Trainiert das Laufen mit schweren Beinen, genau das, was im Rennen Zeit kostet.',blocks:[
-  WU(300,'Mobility: Beinpendel, Ausfallschritte, Skippings'),
+  WU(300,MOB),
   {title:'Lauf plus Station',type:'int',rounds:6,steps:[{n:'Lauf im Renntempo',d:240,k:'run'},{n:'Wall Balls, Burpee Broad Jumps, Sandbag Lunges, Farmers Carry, SkiErg oder Rudern, Wall Balls',d:120,k:'work'},{n:'Locker gehen',d:60,k:'rest'}]},
   {title:'EMOM Finisher',type:'emom',every:60,count:6,names:'10 Burpees, 15 Wall Balls'},CD]},
  {id:'p-tempo',name:'Lauf Tempo 6 x 4',note:'Reine Laufeinheit. Sechs schnelle Abschnitte etwas über Renntempo mit Trabpause, danach Laufkraft im EMOM.',blocks:[
-  WU(420,'Lauf ABC: Anfersen, Kniehebelauf, Steigerungen'),
+  WU(420,['Anfersen','Kniehebelauf','Steigerungslauf']),
   {title:'Tempo Intervalle',type:'int',rounds:6,steps:[{n:'Schnell laufen',d:240,k:'run'},{n:'Trabpause',d:120,k:'rest'}]},
   {title:'EMOM Laufkraft',type:'emom',every:60,count:10,names:'16 Walking Lunges, 12 Kettlebell Swings'},CD]},
  {id:'p-emom',name:'Hyrox EMOM 40',note:'Jede Minute startet eine neue Aufgabe. Wer schneller fertig ist, hat mehr Pause. Kurze Läufe mit sauberem Tempo.',blocks:[
-  WU(300,'Mobility und 2 Steigerungen'),
+  WU(300,['Beinpendel im Wechsel','Ausfallschritte mit Rotation','Steigerungslauf']),
   {title:'EMOM 40',type:'emom',every:60,count:40,names:'200 m Lauf, 15 Wall Balls, 200 m Lauf, 8 Burpee Broad Jumps'},
   {title:'Dauerlauf',type:'int',rounds:1,steps:[{n:'Lockerer Lauf',d:480,k:'run'}]},CD]},
  {id:'p-sim',name:'Renn Simulation',note:'Alle acht Stationen in Rennreihenfolge, ohne Pause. Laufabschnitte verkürzt, damit es in eine Stunde passt.',blocks:[
-  WU(300,'Mobility und 2 Steigerungen'),
+  WU(300,['Beinpendel im Wechsel','Ausfallschritte mit Rotation','Steigerungslauf']),
   {title:'Simulation',type:'int',rounds:8,steps:[{n:'Lauf im Renntempo',d:210,k:'run'},{n:'SkiErg, Sled Push, Sled Pull, Burpee Broad Jumps, Rudern, Farmers Carry, Sandbag Lunges, Wall Balls',d:150,k:'work'}]},CD]}
 ];
 
@@ -234,26 +239,27 @@ const ORD={stabi:[['stabi'],['core'],['stabi','leg'],['core'],['pull','push'],['
 const PRF={stabi:['core','stabi'],hyrox:['full','leg','cardio'],mix:['full','core','leg']};
 const byEq=()=>LIB.filter(x=>!x.q||S.gen.eq.includes(x.q));
 const avail=()=>byEq().filter(x=>!S.gen.off.includes(x.n));
-function generate(){const g=S.gen,av=avail();if(av.length<3)return null;
+function generate(){const g=S.gen,av=avail(),assi=g.mode==='a';if(av.length<3)return null;
   const used=new Set(),sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   const pick=(cats,single)=>{const p=sh(av).filter(x=>!(single&&x.s)),ok=p.filter(x=>!used.has(x.n));
     const c=ok.find(x=>cats.includes(x.c))||ok[0]||p.find(x=>cats.includes(x.c))||p[0]||{n:'Plank',c:'core'};used.add(c.n);return c};
-  const circuit=(title,rounds)=>{const steps=[];let slots=6,ci=0;
+  const circuit=(title,rounds)=>{const steps=[];let slots=assi?9:6,ci=0;
     while(slots>0){const x=pick(ORD[g.focus][ci++%6],slots<2);
-      (x.s?[x.n+' links',x.n+' rechts']:[x.n]).forEach(n=>{steps.push({n,d:45,k:x.k||'work'},{n:'Wechsel',d:15,k:'rest'});slots--})}
-    Object.assign(steps[steps.length-1],{n:'Pause',d:75});return{title,type:'int',rounds,steps}};
+      (x.s?[x.n+' links',x.n+' rechts']:[x.n]).forEach(n=>{steps.push({n,d:40,k:x.k||'work'});if(!assi)steps.push({n:'Pause',d:20,k:'rest'});slots--})}
+    if(assi)steps.push({n:'Pause',d:60,k:'rest'});else steps[steps.length-1].d=80;return{title,type:'int',rounds,steps}};
   const M=g.min-10,n=Math.floor((M-6)/7),E=M-7*n,hasRun=g.eq.includes('run');
-  const blocks=[hasRun?WU(180,'Mobility: Beinpendel, Ausfallschritte, Skippings'):JSON.parse(JSON.stringify(WUS))];
+  const blocks=[hasRun?WU(180,MOB):wus(assi)];
   if(n<=2)blocks.push(circuit('Zirkel',n));else{const a=Math.ceil(n/2);blocks.push(circuit('Zirkel A',a),circuit('Zirkel B',n-a))}
   const sc=x=>(PRF[g.focus].includes(x.c)?0:2)+(used.has(x.n)?1:0);
   const em=sh(av).filter(x=>x.e).sort((a,b)=>sc(a)-sc(b)).slice(0,2).map(x=>x.e);
   blocks.push({title:'EMOM Finisher',type:'emom',every:60,count:E,names:(em.length?em:['Plank 40 s']).join(', ')},JSON.parse(JSON.stringify(CDS)));
-  return{id:'c'+Date.now(),name:FOC[g.focus]+' '+g.min+' Minuten',blocks}}
+  return{id:'c'+Date.now(),name:FOC[g.focus]+(assi?' Assi ':' ')+g.min+' Minuten',blocks}}
 /*ENDGEN*/
 let genW=null;
 const chip=(g,v,label,on,sm)=>`<button class="chip${sm?' sm':''}" data-g="${g}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
 function renderGen(){const g=S.gen;
   $('gFocus').innerHTML=Object.keys(FOC).map(k=>chip('focus',k,FOC[k],g.focus===k)).join('');
+  $('gMode').innerHTML=chip('mode','n','40/20',g.mode!=='a')+chip('mode','a','Assi Modus',g.mode==='a');
   $('gMin').innerHTML=[30,45,60].map(m=>chip('min',m,m+' min',g.min===m)).join('');
   $('gEq').innerHTML=Object.keys(EQ).map(k=>chip('eq',k,EQ[k],g.eq.includes(k))).join('');
   $('gEx').innerHTML=byEq().map(x=>chip('ex',x.n,x.n,!g.off.includes(x.n),1)).join('');
@@ -266,7 +272,7 @@ function renderOut(msg){const w=genW;if(!w){$('gOut').innerHTML=msg?`<p class="h
 function make(){genW=generate();renderOut('Zu wenige Übungen ausgewählt. Aktiviere mindestens drei.');$('gOut').scrollIntoView({block:'start',behavior:'smooth'})}
 $('gen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=S.gen,v=b.dataset.v;
   if(b.dataset.g){const tog=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
-    if(b.dataset.g==='focus')g.focus=v;if(b.dataset.g==='min')g.min=+v;if(b.dataset.g==='eq')g.eq=tog(g.eq,v);if(b.dataset.g==='ex')g.off=tog(g.off,v);
+    if(b.dataset.g==='focus')g.focus=v;if(b.dataset.g==='min')g.min=+v;if(b.dataset.g==='mode')g.mode=v;if(b.dataset.g==='eq')g.eq=tog(g.eq,v);if(b.dataset.g==='ex')g.off=tog(g.off,v);
     genW=null;save();renderGen();return}
   if(b.id==='gMake'||b.id==='gAgain')make();
   if(b.id==='gStart')start(genW);
@@ -345,7 +351,7 @@ function say(t){if(!S.voice)return;try{speechSynthesis.cancel();const u=new Spee
 function lock(){try{navigator.wakeLock?.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&!R.paused){lock();tick()}});
 function announce(){const s=R.segs[R.i];beep(s.k==='rest'||s.k==='easy'?520:990,600);try{navigator.vibrate?.(s.prep?80:[200,80,200])}catch(e){}
-  say(s.prep?'Bereit machen. Gleich '+(R.segs[1]?.n||''):s.n);R.lastSec=Math.ceil(R.left/1000)}
+  const nx=R.segs[R.i+1];say(s.prep?'Bereit machen. Gleich '+(nx?.n||''):s.k==='rest'&&nx?s.n+'. Gleich '+nx.n:s.n);R.lastSec=Math.ceil(R.left/1000)}
 function start(w,res){
   const segs=[{n:'Bereit machen',d:10,k:'rest',t:'Start',r:1,R:1,prep:1},...expand(w)];
   R={w,segs,i:0,left:10000,paused:false,endAt:0,lastSec:-1,sum:segs.reduce((a,s)=>a+s.d,0)};
