@@ -103,6 +103,10 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
 <style>
 #gen h2{font-size:30px;text-transform:uppercase}
 #gen .sec{font-size:17px;margin:20px 0 8px}
+.stps{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.stp{display:grid;grid-template-columns:1fr 46px 76px 46px;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px;font-size:15px}
+.stp button{min-height:40px;padding:0;font-size:20px;background:var(--ink)}
+.stp output{text-align:center;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
 .chip.sm{min-height:38px;font-size:14px;padding:0 10px;font-weight:500}
 #gOut strong{color:var(--text)}
 </style>
@@ -110,8 +114,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;l
   <h2>Workout zusammenstellen</h2>
   <h3 class="sec">Fokus</h3><div id="gFocus" class="row"></div>
   <h3 class="sec">Dauer</h3><div id="gMin" class="row"></div>
-  <h3 class="sec">Modus</h3><div id="gMode" class="row"></div>
-  <p class="hint" style="margin-top:8px">40/20: je Übung 40 Sekunden Belastung, 20 Sekunden Pause. Assi Modus: 40 Sekunden am Stück ohne Pause, Pause erst nach dem Block.</p>
+  <h3 class="sec">Format</h3><div id="gMode" class="row"></div>
+  <div id="gSt" class="stps"></div>
+  <p class="hint" style="margin-top:8px">Vorlage antippen oder alles frei einstellen. Pause zwischen Übungen auf 0 heißt blockweise: Übungen am Stück, Pause erst nach dem Block.</p>
   <h3 class="sec">Was hast du heute?</h3><div id="gEq" class="row"></div>
   <h3 class="sec">Übungen heute <span id="gCount"></span></h3>
   <p class="hint" style="margin-bottom:8px">Tippe eine Übung an, um sie heute auszuschließen.</p>
@@ -189,9 +194,9 @@ const split=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const parseDur=v=>{const p=String(v).trim().split(/[:.,]/).map(x=>parseInt(x,10)||0);return p.length>1?p[0]*60+p[1]:p[0]};
 const WU=(a,l)=>({title:'Warm up',type:'int',rounds:1,steps:[{n:'Locker einlaufen',d:a,k:'easy'},...l.flatMap(n=>[{n,d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])]});
-const MOB=['Beinpendel im Wechsel','Ausfallschritte mit Rotation','Skippings'];
+const MOB=['Beinpendel im Wechsel','Lockere Kniebeugen','Skippings'];
 const CD={title:'Cool down',type:'int',rounds:1,steps:[{n:'Auslaufen und gehen',d:240,k:'easy'}]};
-const WL=['Hampelmann','Kniehebelauf am Platz','Anfersen am Platz','Glute Bridges','Bird Dog','Beinpendel im Wechsel','Ausfallschritte mit Rotation','Raupe'];
+const WL=['Hampelmann','Kniehebelauf am Platz','Anfersen am Platz','Glute Bridges','Bird Dog','Beinpendel im Wechsel','Lockere Kniebeugen','Raupe'];
 const wus=assi=>({title:'Warm up',type:'int',rounds:1,steps:assi?[...WL.map(n=>({n,d:40,k:'easy'})),{n:'Pause',d:40,k:'rest'}]:[0,1,3,4,6,7].flatMap(i=>[{n:WL[i],d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])});
 
 const WUS=wus(false);
@@ -199,7 +204,7 @@ const CDS={title:'Cool down',type:'int',rounds:1,steps:['Hüftbeuger dehnen link
 const SS=(title,a,b)=>({title,type:'int',rounds:3,steps:[{n:a,d:45,k:'work'},{n:'Pause',d:30,k:'rest'},{n:b,d:45,k:'work'},{n:'Pause',d:60,k:'rest'}]});
 const PRESETS=[
  {id:'p-finnlo',g:1,name:'Finnlo Ganzkörper Kraft 45',note:'Kraftaufbau an der Station mit Hyrox Stabi am Ende. Pro Satz 8 bis 12 saubere, langsame Wiederholungen. Gewicht so wählen, dass die letzten zwei schwer werden.',blocks:[
-  {title:'Warm up',type:'int',rounds:1,steps:['Hampelmann','Kniehebelauf am Platz','Raupe','Glute Bridges','Ausfallschritte mit Rotation'].flatMap(n=>[{n,d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])},
+  {title:'Warm up',type:'int',rounds:1,steps:['Hampelmann','Kniehebelauf am Platz','Raupe','Glute Bridges','Lockere Kniebeugen'].flatMap(n=>[{n,d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])},
   SS('Druck und Zug','Brustpresse','Latzug'),
   SS('Beine und Rücken','Kniebeuge am Kabelzug','Rudern an der Station'),
   SS('Hüfte und Brust','Pull Through am Kabel','Butterfly'),
@@ -223,17 +228,19 @@ const PRESETS=[
   {title:'Tempo Intervalle',type:'int',rounds:6,steps:[{n:'Schnell laufen',d:240,k:'run'},{n:'Trabpause',d:120,k:'rest'}]},
   {title:'EMOM Laufkraft',type:'emom',every:60,count:10,names:'16 Walking Lunges, 12 Kettlebell Swings'},CD]},
  {id:'p-emom',name:'Hyrox EMOM 40',note:'Jede Minute startet eine neue Aufgabe. Wer schneller fertig ist, hat mehr Pause. Kurze Läufe mit sauberem Tempo.',blocks:[
-  WU(300,['Beinpendel im Wechsel','Ausfallschritte mit Rotation','Steigerungslauf']),
+  WU(300,['Beinpendel im Wechsel','Lockere Kniebeugen','Steigerungslauf']),
   {title:'EMOM 40',type:'emom',every:60,count:40,names:'200 m Lauf, 15 Wall Balls, 200 m Lauf, 8 Burpee Broad Jumps'},
   {title:'Dauerlauf',type:'int',rounds:1,steps:[{n:'Lockerer Lauf',d:480,k:'run'}]},CD]},
  {id:'p-sim',name:'Renn Simulation',note:'Alle acht Stationen in Rennreihenfolge, ohne Pause. Laufabschnitte verkürzt, damit es in eine Stunde passt.',blocks:[
-  WU(300,['Beinpendel im Wechsel','Ausfallschritte mit Rotation','Steigerungslauf']),
+  WU(300,['Beinpendel im Wechsel','Lockere Kniebeugen','Steigerungslauf']),
   {title:'Simulation',type:'int',rounds:8,steps:[{n:'Lauf im Renntempo',d:210,k:'run'},{n:'SkiErg, Sled Push, Sled Pull, Burpee Broad Jumps, Rudern, Farmers Carry, Sandbag Lunges, Wall Balls',d:150,k:'work'}]},CD]}
 ];
 
-let S={custom:[],pace:300,sound:true,voice:true,gen:{v2:1,eq:['kz','bp','bf','lz','ru','kh','sk'],off:[],focus:'stabi',min:60}};
+let S={custom:[],pace:300,sound:true,voice:true,gen:{v2:1,eq:['kz','bp','bf','lz','ru','kh','sk'],off:[],focus:'stabi',min:60,fmt:'z',work:40,rest:20,per:6,bp:60,fin:8,every:60}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hyroxtimer.v1')||'{}'))}catch(e){}
 if(!S.gen.v2){S.gen.eq=[...new Set([...S.gen.eq,'bf','lz'])];S.gen.v2=1}
+if(S.gen.work===undefined)Object.assign(S.gen,{fmt:'z',work:40,rest:S.gen.mode==='a'?0:20,per:S.gen.mode==='a'?9:6,bp:60,fin:8,every:60});
+S.custom.forEach(w=>(w.blocks||[]).forEach(b=>(b.steps||[]).forEach(x=>{if(x.n==='Ausfallschritte '+'mit Rotation')x.n='Lockere Kniebeugen'})));
 const save=()=>{try{localStorage.setItem('hyroxtimer.v1',JSON.stringify(S))}catch(e){}};
 
 function expand(w){const out=[];(w.blocks||[]).forEach(b=>{
@@ -267,27 +274,37 @@ const ORD={kraft:[['push'],['pull'],['leg'],['push'],['pull'],['core']],stabi:[[
 const PRF={kraft:['core','full'],stabi:['core','stabi'],hyrox:['full','leg','cardio'],mix:['full','core','leg']};
 const byEq=()=>LIB.filter(x=>!x.q||S.gen.eq.includes(x.q));
 const avail=()=>byEq().filter(x=>!S.gen.off.includes(x.n));
-function generate(){const g=S.gen,av=avail(),assi=g.mode==='a';if(av.length<3)return null;
+const FM=[['40/20',{fmt:'z',work:40,rest:20,per:6,bp:60}],['45/15',{fmt:'z',work:45,rest:15,per:6,bp:60}],['30/30',{fmt:'z',work:30,rest:30,per:6,bp:60}],['Block 30 s',{fmt:'z',work:30,rest:0,per:8,bp:60}],['Assi',{fmt:'z',work:40,rest:0,per:9,bp:60}],['EMOM',{fmt:'e',every:60,per:4}]];
+const LIM={work:[10,180],rest:[0,120],per:[1,12],bp:[0,180],fin:[0,15],every:[20,180]};
+function generate(){const g=S.gen,av=avail();if(av.length<3)return null;
   const used=new Set(),sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   const pick=(cats,single)=>{const p=sh(av).filter(x=>!(single&&x.s)),ok=p.filter(x=>!used.has(x.n));
     const c=ok.find(x=>cats.includes(x.c))||ok[0]||p.find(x=>cats.includes(x.c))||p[0]||{n:'Plank',c:'core'};used.add(c.n);return c};
-  const circuit=(title,rounds)=>{const steps=[];let slots=assi?9:6,ci=0;
+  const M=(g.min-10)*60,emom=g.fmt==='e',tail=g.bp||g.rest;
+  const one=(n,d,k)=>({title:n,type:'int',rounds:1,steps:[{n,d,k}]});
+  const sc=x=>(x.e?0:4)+(PRF[g.focus].includes(x.c)?0:2)+(used.has(x.n)?1:0);
+  const emNames=k=>{const c=sh(av).filter(x=>!x.s).sort((a,b)=>sc(a)-sc(b)).slice(0,k);c.forEach(x=>used.add(x.n));return(c.length?c.map(x=>x.e||x.n):['Plank 40 s']).join(', ')};
+  const circuit=(title,rounds)=>{const steps=[];let slots=g.per,ci=0;
     while(slots>0){const x=pick(ORD[g.focus][ci++%6],slots<2);
-      (x.s?[x.n+' links',x.n+' rechts']:[x.n]).forEach(n=>{steps.push({n,d:40,k:x.k||'work'});if(!assi)steps.push({n:'Pause',d:20,k:'rest'});slots--})}
-    if(assi)steps.push({n:'Pause',d:60,k:'rest'});else steps[steps.length-1].d=80;return{title,type:'int',rounds,steps}};
-  const M=g.min-10,n=Math.floor((M-6)/7),E=M-7*n,hasRun=g.eq.includes('run');
-  const blocks=[hasRun?WU(180,MOB):wus(assi)];
-  if(n<=2)blocks.push(circuit('Zirkel',n));else{const a=Math.ceil(n/2);blocks.push(circuit('Zirkel A',a),circuit('Zirkel B',n-a))}
-  const sc=x=>(PRF[g.focus].includes(x.c)?0:2)+(used.has(x.n)?1:0);
-  const em=sh(av).filter(x=>x.e).sort((a,b)=>sc(a)-sc(b)).slice(0,2).map(x=>x.e);
-  blocks.push({title:'EMOM Finisher',type:'emom',every:60,count:E,names:(em.length?em:['Plank 40 s']).join(', ')},JSON.parse(JSON.stringify(CDS)));
-  return{id:'c'+Date.now(),name:FOC[g.focus]+(assi?' Assi ':' ')+g.min+' Minuten',blocks}}
+      (x.s?[x.n+' links',x.n+' rechts']:[x.n]).forEach(n=>{steps.push({n,d:g.work,k:x.k||'work'});slots--;if(slots>0&&g.rest)steps.push({n:'Pause',d:g.rest,k:'rest'})})}
+    if(tail)steps.push({n:'Pause',d:tail,k:'rest'});return{title,type:'int',rounds,steps}};
+  const blocks=[g.eq.includes('run')?WU(180,MOB):wus(!emom&&g.rest===0)];
+  if(emom){const cnt=Math.floor(M/g.every),left=M-cnt*g.every;if(cnt<1)return null;
+    blocks.push({title:'EMOM',type:'emom',every:g.every,count:cnt,names:emNames(g.per)});if(left)blocks.push(one('Trinkpause',left,'rest'))}
+  else{const rd=g.per*g.work+(g.per-1)*g.rest+tail,n=Math.floor((M-g.fin*60)/rd);if(n<1)return null;let r=M-n*rd;
+    if(n<=2)blocks.push(circuit('Zirkel',n));else{const a=Math.ceil(n/2);blocks.push(circuit('Zirkel A',a),circuit('Zirkel B',n-a))}
+    if(g.fin>0){const fm=Math.floor(r/60);r-=fm*60;if(r)blocks.push(one('Trinkpause',r,'rest'));blocks.push({title:'EMOM Finisher',type:'emom',every:60,count:fm,names:emNames(2)})}
+    else if(r)blocks.push(one('Locker gehen',r,'easy'))}
+  blocks.push(JSON.parse(JSON.stringify(CDS)));
+  return{id:'c'+Date.now(),name:FOC[g.focus]+' '+(emom?'EMOM':g.work+'/'+g.rest)+' '+g.min+' Minuten',blocks}}
 /*ENDGEN*/
 let genW=null;
 const chip=(g,v,label,on,sm)=>`<button class="chip${sm?' sm':''}" data-g="${g}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`;
 function renderGen(){const g=S.gen;
   $('gFocus').innerHTML=Object.keys(FOC).map(k=>chip('focus',k,FOC[k],g.focus===k)).join('');
-  $('gMode').innerHTML=chip('mode','n','40/20',g.mode!=='a')+chip('mode','a','Assi Modus',g.mode==='a');
+  $('gMode').innerHTML=FM.map((f,i)=>chip('fm',i,f[0],Object.keys(f[1]).every(k=>g[k]===f[1][k]))).join('');
+  const stp=(k,label,d,u)=>`<div class="stp"><span>${label}</span><button data-st="${k}" data-d="${-d}" aria-label="${label} weniger">−</button><output>${g[k]}${u}</output><button data-st="${k}" data-d="${d}" aria-label="${label} mehr">+</button></div>`;
+  $('gSt').innerHTML=g.fmt==='e'?stp('every','Neue Übung alle',5,' s')+stp('per','Übungen im Wechsel',1,''):stp('work','Belastung',5,' s')+stp('rest','Pause zwischen Übungen',5,' s')+stp('per','Übungen pro Block',1,'')+stp('bp','Pause nach Block',15,' s')+stp('fin','EMOM Finisher',1,' min');
   $('gMin').innerHTML=[30,45,60].map(m=>chip('min',m,m+' min',g.min===m)).join('');
   $('gEq').innerHTML=Object.keys(EQ).map(k=>chip('eq',k,EQ[k],g.eq.includes(k))).join('');
   $('gEx').innerHTML=byEq().map(x=>chip('ex',x.n,x.n,!g.off.includes(x.n),1)).join('');
@@ -297,10 +314,11 @@ function renderOut(msg){const w=genW;if(!w){$('gOut').innerHTML=msg?`<p class="h
   <div class="stripe">${expand(w).map(s=>`<i class="k-${s.k}" style="flex:${s.d}"></i>`).join('')}</div>`+
   w.blocks.map(b=>`<p><strong>${esc(b.title)}${b.type==='emom'?' · '+b.count+' Minuten':b.rounds>1?' · '+b.rounds+' Runden':''}</strong><br>${esc(b.type==='emom'?b.names:b.steps.filter(s=>s.k!=='rest').map(s=>s.n).join(', '))}</p>`).join('')+
   `<div class="row"><button class="primary" id="gStart">Start</button><button id="gAgain">Neu würfeln</button><button id="gSave">Speichern</button></div></article>`}
-function make(){genW=generate();renderOut('Zu wenige Übungen ausgewählt. Aktiviere mindestens drei.');$('gOut').scrollIntoView({block:'start',behavior:'smooth'})}
+function make(){genW=generate();renderOut('Das passt so nicht. Entweder sind weniger als drei Übungen aktiv oder ein Block ist länger als die gewählte Dauer.');$('gOut').scrollIntoView({block:'start',behavior:'smooth'})}
 $('gen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=S.gen,v=b.dataset.v;
+  if(b.dataset.st){const k=b.dataset.st,l=LIM[k];g[k]=Math.min(l[1],Math.max(l[0],g[k]+ +b.dataset.d));genW=null;save();renderGen();return}
   if(b.dataset.g){const tog=(a,x)=>a.includes(x)?a.filter(y=>y!==x):[...a,x];
-    if(b.dataset.g==='focus')g.focus=v;if(b.dataset.g==='min')g.min=+v;if(b.dataset.g==='mode')g.mode=v;if(b.dataset.g==='eq')g.eq=tog(g.eq,v);if(b.dataset.g==='ex')g.off=tog(g.off,v);
+    if(b.dataset.g==='focus')g.focus=v;if(b.dataset.g==='min')g.min=+v;if(b.dataset.g==='fm')Object.assign(g,FM[+v][1]);if(b.dataset.g==='eq')g.eq=tog(g.eq,v);if(b.dataset.g==='ex')g.off=tog(g.off,v);
     genW=null;save();renderGen();return}
   if(b.id==='gMake'||b.id==='gAgain')make();
   if(b.id==='gStart')start(genW);
@@ -439,7 +457,6 @@ const FIGS={
  glute1:F([{...SU,l2:[110,110]},{...BR,l2:[110,110]}]),
  birddog:F([QD,{a1:[97,97],l1:[-90,-90]}]),
  pendel:F([{l1:[50,50],a1:[-20,-20],a2:[20,20]},{l1:[-35,-35],a1:[20,20],a2:[-20,-20]}],0,1),
- lungeRot:F([{...LU,a1:[90,90],a2:[90,90]},{a1:[160,160],a2:[30,30]}]),
  raupe:F([STD,{t:70,l1:[-5,-5],l2:[-5,-5]},{...PL,x:76},{t:70,l1:[-5,-5],l2:[-5,-5]}],0,1.2),
  burpee:F([STD,CR,{...PL,x:76},CR,{a1:[180,180],a2:[175,175],lift:8}],0,.7),
  lunge:F([LU,SPLIT]),
@@ -494,7 +511,7 @@ const FIGS={
 for(const k in FIGS){const f=FIGS[k];f.P=f.k.map(p=>({...STD,...f.k[0],...p}));if(f.pr.cu)f.P.forEach(p=>p.lift+=3)}
 const FIGMAP=[[/burpee/i,'burpee'],[/bear/i,'bear'],[/einbeinstand/i,'balance'],[/kreuzheben.*kurzhantel/i,'slrdlDb'],[/kreuzheben/i,'slrdl'],
  [/kniebeuge.*kabel/i,'cablesq'],[/kniebeuge.*kissen/i,'cushSq'],[/kniebeuge.*sprung/i,'jumpsq'],[/goblet/i,'goblet'],[/kniebeuge|squat/i,'squat'],
- [/ausfallschritt.*kissen/i,'cushLunge'],[/ausfallschritt.*rotation/i,'lungeRot'],[/ausfallschritt.*kurzhantel/i,'lungeDb'],[/ausfallschritt|lunge/i,'lunge'],
+ [/ausfallschritt.*kissen/i,'cushLunge'],[/ausfallschritt.*kurzhantel/i,'lungeDb'],[/ausfallschritt|lunge/i,'lunge'],
  [/schultertippen/i,'plankTap'],[/plank.*kissen/i,'cushPlank'],[/renegade/i,'renegade'],[/seitstütz|side plank/i,'sideplank'],[/plank/i,'plank'],
  [/kniehub/i,'kneeup'],[/kniehebe|skipping/i,'kniehebe'],[/anfersen/i,'anfersen'],[/mountain/i,'mountain'],[/hampelm/i,'hampel'],[/liegest/i,'pushup'],
  [/dead bug/i,'deadbug'],[/hollow/i,'hollow'],[/bird dog/i,'birddog'],[/glute bridge einbeinig/i,'glute1'],[/glute bridge/i,'glute'],[/wadenheben/i,'calf'],
@@ -545,7 +562,7 @@ $('openLib').onclick=()=>{renderLib();show('lib');$('lib').scrollTop=0};
 $('libBack').onclick=()=>show('home');
 
 /* Version und Aktualisierung */
-const APP_VERSION='1.6.0',APP_DATE='28.12.2026';
+const APP_VERSION='1.7.0',APP_DATE='28.12.2026';
 $('vText').textContent='Version '+APP_VERSION+', Stand '+APP_DATE;
 async function latest(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return (await r.json()).version||null}catch(e){return null}}
 function verMsg(v){const neu=v&&v!==APP_VERSION;$('vMsg').textContent=neu?'Neue Version '+v+' verfügbar':v?'Du hast die neueste Version.':'';$('vBtn').classList.toggle('primary',!!neu);$('vBtn').classList.toggle('ghost',!neu);return neu}
