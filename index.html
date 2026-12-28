@@ -180,7 +180,14 @@ const wus=assi=>({title:'Warm up',type:'int',rounds:1,steps:assi?[...WL.map(n=>(
 
 const WUS=wus(false);
 const CDS={title:'Cool down',type:'int',rounds:1,steps:['Hüftbeuger dehnen links','Hüftbeuger dehnen rechts','Wade dehnen links','Wade dehnen rechts','Gesäß dehnen links','Gesäß dehnen rechts'].map(n=>({n,d:40,k:'easy'}))};
+const SS=(title,a,b)=>({title,type:'int',rounds:3,steps:[{n:a,d:45,k:'work'},{n:'Pause',d:30,k:'rest'},{n:b,d:45,k:'work'},{n:'Pause',d:60,k:'rest'}]});
 const PRESETS=[
+ {id:'p-finnlo',g:1,name:'Finnlo Ganzkörper Kraft 45',note:'Kraftaufbau an der Station mit Hyrox Stabi am Ende. Pro Satz 8 bis 12 saubere, langsame Wiederholungen. Gewicht so wählen, dass die letzten zwei schwer werden.',blocks:[
+  {title:'Warm up',type:'int',rounds:1,steps:['Hampelmann','Kniehebelauf am Platz','Raupe','Glute Bridges','Ausfallschritte mit Rotation'].flatMap(n=>[{n,d:40,k:'easy'},{n:'Pause',d:20,k:'rest'}])},
+  SS('Druck und Zug','Brustpresse','Latzug'),
+  SS('Beine und Rücken','Kniebeuge am Kabelzug','Rudern an der Station'),
+  SS('Hüfte und Brust','Pull Through am Kabel','Butterfly'),
+  {title:'Hyrox Stabi',type:'int',rounds:3,steps:[{n:'Pallof Press links',d:35,k:'work'},{n:'Pallof Press rechts',d:35,k:'work'},{n:'Skizug am Kabel',d:50,k:'work'},{n:'Pause',d:60,k:'rest'}]},CDS]},
  {id:'p-stabi',g:1,name:'Lauf Stabi',note:'Rumpf, Hüfte und einbeinige Arbeit am Kabelzug. Macht den Laufschritt stabiler, auch wenn du gerade nicht laufen kannst.',blocks:[
   WUS,
   {title:'Rumpf am Kabelzug',type:'int',rounds:4,steps:[{n:'Pallof Press links',d:45,k:'work'},{n:'Pallof Press rechts',d:45,k:'work'},{n:'Holzhacker am Kabel links',d:45,k:'work'},{n:'Holzhacker am Kabel rechts',d:45,k:'work'},{n:'Pause',d:60,k:'rest'}]},
@@ -208,8 +215,9 @@ const PRESETS=[
   {title:'Simulation',type:'int',rounds:8,steps:[{n:'Lauf im Renntempo',d:210,k:'run'},{n:'SkiErg, Sled Push, Sled Pull, Burpee Broad Jumps, Rudern, Farmers Carry, Sandbag Lunges, Wall Balls',d:150,k:'work'}]},CD]}
 ];
 
-let S={custom:[],pace:300,sound:true,voice:true,gen:{eq:['kz','bp','ru','kh','sk'],off:[],focus:'stabi',min:60}};
+let S={custom:[],pace:300,sound:true,voice:true,gen:{v2:1,eq:['kz','bp','bf','lz','ru','kh','sk'],off:[],focus:'stabi',min:60}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hyroxtimer.v1')||'{}'))}catch(e){}
+if(!S.gen.v2){S.gen.eq=[...new Set([...S.gen.eq,'bf','lz'])];S.gen.v2=1}
 const save=()=>{try{localStorage.setItem('hyroxtimer.v1',JSON.stringify(S))}catch(e){}};
 
 function expand(w){const out=[];(w.blocks||[]).forEach(b=>{
@@ -220,7 +228,7 @@ function expand(w){const out=[];(w.blocks||[]).forEach(b=>{
 const total=w=>expand(w).reduce((a,s)=>a+s.d,0);
 const find=id=>[...PRESETS,...S.custom].find(w=>w.id===id);
 /*GEN*/
-const EQ={kz:'Kabelzug',bp:'Brustpresse',ru:'Rudern Station',kh:'Kurzhanteln',sk:'Stabi Kissen',run:'Laufen',wb:'Wall Ball',kb:'Kettlebell',erg:'SkiErg oder Rudergerät',sl:'Schlitten'};
+const EQ={kz:'Kabelzug',bp:'Brustpresse',bf:'Butterfly',lz:'Latzug',ru:'Rudern Station',bpr:'Beinpresse',kh:'Kurzhanteln',sk:'Stabi Kissen',run:'Laufen',wb:'Wall Ball',kb:'Kettlebell',erg:'SkiErg oder Rudergerät',sl:'Schlitten'};
 const X=(n,c,q,o)=>({n,c,q,...o});
 const LIB=[
  X('Burpees','full','',{e:'10 Burpees'}),X('Burpee Broad Jumps','full','',{e:'8 Burpee Broad Jumps'}),X('Bear Crawl','full',''),
@@ -230,6 +238,7 @@ const LIB=[
  X('Plank mit Schultertippen','core','',{e:'Plank mit Schultertippen 40 s'}),X('Dead Bug','core','',{e:'Dead Bug 40 s'}),X('Hollow Hold','core','',{e:'Hollow Hold 30 s'}),X('Seitstütz','core','',{s:1}),
  X('Bird Dog','stabi','',{e:'Bird Dog 40 s'}),X('Glute Bridge einbeinig','stabi','',{s:1}),X('Einbeiniges Kreuzheben','stabi','',{s:1}),X('Wadenheben einbeinig','stabi','',{s:1}),
  X('Pallof Press','core','kz',{s:1}),X('Holzhacker am Kabel','core','kz',{s:1}),X('Skizug am Kabel','full','kz',{e:'15 Skizüge am Kabel'}),X('Pull Through am Kabel','leg','kz',{e:'15 Pull Throughs'}),X('Kniehub am Kabelzug','stabi','kz',{s:1}),X('Face Pulls','pull','kz'),
+ X('Kniebeuge am Kabelzug','leg','kz'),X('Butterfly','push','bf'),X('Latzug','pull','lz'),X('Beinpresse','leg','bpr'),
  X('Brustpresse','push','bp'),X('Rudern an der Station','pull','ru'),
  X('Devil Press','full','kh',{e:'6 Devil Press'}),X('Thruster mit Kurzhanteln','full','kh',{e:'10 Thruster'}),X('Ausfallschritte mit Kurzhanteln','leg','kh'),X('Goblet Squat','leg','kh',{e:'12 Goblet Squats'}),
  X('Kurzhantel Rudern vorgebeugt','pull','kh'),X('Schulterdrücken','push','kh'),X('Renegade Rows','core','kh'),X('Russian Twist mit Kurzhantel','core','kh',{e:'20 Russian Twists'}),X('Einbeiniges Kreuzheben mit Kurzhantel','stabi','kh',{s:1}),
@@ -237,9 +246,9 @@ const LIB=[
  X('Lauf im Renntempo','cardio','run',{k:'run'}),X('Wall Balls','full','wb',{e:'15 Wall Balls'}),
  X('Kettlebell Swings','full','kb',{e:'15 Kettlebell Swings'}),X('Farmers Carry','full','kb'),X('SkiErg oder Rudergerät','cardio','erg',{e:'150 m SkiErg oder Rudergerät'}),X('Sled Push','full','sl'),X('Sled Pull','pull','sl')
 ];
-const FOC={stabi:'Stabi',hyrox:'Hyrox Kraft',mix:'Mix'};
-const ORD={stabi:[['stabi'],['core'],['stabi','leg'],['core'],['pull','push'],['stabi']],hyrox:[['full'],['push'],['pull'],['leg'],['cardio'],['core']],mix:[['full'],['stabi'],['core'],['leg'],['pull'],['push']]};
-const PRF={stabi:['core','stabi'],hyrox:['full','leg','cardio'],mix:['full','core','leg']};
+const FOC={stabi:'Stabi',kraft:'Kraft',hyrox:'Hyrox Kraft',mix:'Mix'};
+const ORD={kraft:[['push'],['pull'],['leg'],['push'],['pull'],['core']],stabi:[['stabi'],['core'],['stabi','leg'],['core'],['pull','push'],['stabi']],hyrox:[['full'],['push'],['pull'],['leg'],['cardio'],['core']],mix:[['full'],['stabi'],['core'],['leg'],['pull'],['push']]};
+const PRF={kraft:['core','full'],stabi:['core','stabi'],hyrox:['full','leg','cardio'],mix:['full','core','leg']};
 const byEq=()=>LIB.filter(x=>!x.q||S.gen.eq.includes(x.q));
 const avail=()=>byEq().filter(x=>!S.gen.off.includes(x.n));
 function generate(){const g=S.gen,av=avail(),assi=g.mode==='a';if(av.length<3)return null;
@@ -390,7 +399,7 @@ $('bEnd').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){delete b.datase
 $('dHome').onclick=()=>show('home');
 
 /* Version und Aktualisierung */
-const APP_VERSION='1.4.0',APP_DATE='25.12.2026';
+const APP_VERSION='1.5.0',APP_DATE='28.12.2026';
 $('vText').textContent='Version '+APP_VERSION+', Stand '+APP_DATE;
 async function latest(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return (await r.json()).version||null}catch(e){return null}}
 function verMsg(v){const neu=v&&v!==APP_VERSION;$('vMsg').textContent=neu?'Neue Version '+v+' verfügbar':v?'Du hast die neueste Version.':'';$('vBtn').classList.toggle('primary',!!neu);$('vBtn').classList.toggle('ghost',!neu);return neu}
